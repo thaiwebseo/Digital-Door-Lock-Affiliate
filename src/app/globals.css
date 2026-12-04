@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-alabaster: #FAF9F6;
+  --bg-sand: #F4F1EA;
+  --ink-primary: #18181B;
+  --ink-muted: #52525B;
+  --border-hairline: #E4E4E7;
+  --accent-shopee: #EE4D2D;
+}
+
+body {
+  font-family: var(--font-ibm-thai), var(--font-ibm-sans), -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink-primary);
+  background-color: var(--bg-alabaster);
+  -webkit-font-smoothing: antialiased;
+}
