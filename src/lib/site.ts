@@ -32,6 +32,8 @@ interface BuildPageMetadataOptions {
   type?: 'website' | 'article';
   imageUrl?: string | null;
   imageAlt?: string;
+  imageWidth?: number;
+  imageHeight?: number;
   publishedTime?: string;
   modifiedTime?: string;
 }
@@ -44,6 +46,8 @@ export function buildPageMetadata({
   type = 'website',
   imageUrl,
   imageAlt,
+  imageWidth,
+  imageHeight,
   publishedTime,
   modifiedTime,
 }: BuildPageMetadataOptions): Metadata {
@@ -53,6 +57,8 @@ export function buildPageMetadata({
         {
           url: imageUrl,
           alt: imageAlt || title,
+          ...(imageWidth ? { width: imageWidth } : {}),
+          ...(imageHeight ? { height: imageHeight } : {}),
         },
       ]
     : undefined;

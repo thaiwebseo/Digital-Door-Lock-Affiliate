@@ -114,8 +114,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     description,
     path: `/products/${slug}`,
     type: 'article',
-    imageUrl: product.image_url,
+    imageUrl: buildSiteUrl(`/products/${slug}/opengraph-image`),
     imageAlt: product.model_name,
+    imageWidth: 1200,
+    imageHeight: 630,
   });
 }
 

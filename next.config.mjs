@@ -41,6 +41,7 @@ if (
 }
 
 const nextConfig = {
+  serverExternalPackages: ['sharp'],
   images: {
     formats: ['image/avif', 'image/webp'],
     remotePatterns,
