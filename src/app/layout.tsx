@@ -92,6 +92,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const seoSettings = await fetchSeoAnalyticsSettings();
+  const currentYear = new Date(Date.now() + 7 * 60 * 60 * 1000).getUTCFullYear();
 
   return (
     <html
@@ -138,7 +139,7 @@ export default async function RootLayout({
                   DOORLOCK<span className="text-shopee">SPEC</span>
                 </span>
                 <span className="text-sm text-slate-muted mt-0.5">
-                  คู่มือกลอนประตูดิจิทัล 2026
+                  คู่มือกลอนประตูดิจิทัล {currentYear}
                 </span>
               </div>
             </Link>
@@ -271,7 +272,7 @@ export default async function RootLayout({
                   </li>
                   <li>
                     <Link href="/guides/best-digital-door-locks-condo" className="hover:text-ink transition-colors">
-                      10 อันดับกลอนยอดนิยม 2026
+                      10 อันดับกลอนยอดนิยม {currentYear}
                     </Link>
                   </li>
                   <li>
@@ -298,12 +299,20 @@ export default async function RootLayout({
               </div>
             </div>
 
-            <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-slate-muted font-mono">
-              <div>© 2026 DoorLockSpec Thailand • Editorial Architectural Precision.</div>
-              <div className="flex items-center gap-3">
-                <span>Next.js App Router</span>
-                <span>•</span>
-                <span>Shopee Affiliate Verified</span>
+            <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-slate-muted">
+              <div>
+                &copy; {currentYear} DoorLockSpec Thailand. สงวนลิขสิทธิ์ทุกประการ.
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span>จัดทำโดย</span>
+                <a
+                  href="https://thaiwebseo.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-ink hover:text-shopee font-semibold underline underline-offset-2 transition-colors"
+                >
+                  thaiwebseo.com
+                </a>
               </div>
             </div>
           </div>
