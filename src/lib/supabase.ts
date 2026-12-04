@@ -14,6 +14,13 @@ import {
 } from '@/lib/compareArticles';
 import { WikiWithMeta, articleRowToWiki, mergeWikiArticles } from '@/lib/wikiArticles';
 import {
+  DEFAULT_GUIDES,
+  GUIDE_SILO,
+  GuideWithMeta,
+  articleRowToGuide,
+  mergeGuideArticles,
+} from '@/lib/guideArticles';
+import {
   AdBannerItem,
   AdPlacement,
   DEFAULT_GOOGLE_FOLLOW_SETTINGS,
@@ -427,6 +434,56 @@ export async function fetchWikiBySlug(slug: string): Promise<WikiWithMeta | null
         show_blueprint: sample.category === 'measurement',
       }
     : null;
+}
+
+/**
+ * ดึงคู่มือจัดอันดับ (/guides/[slug]) ทั้งหมดจาก Supabase + ค่าเริ่มต้น
+ */
+export async function fetchGuideArticles(): Promise<GuideWithMeta[]> {
+  const client = getSupabaseClient();
+  if (!client) {
+    return mergeGuideArticles([], DEFAULT_GUIDES);
+  }
+
+  const { data, error } = await client
+    .from('articles')
+    .select('*')
+    .eq('silo', GUIDE_SILO)
+    .eq('is_indexable', true)
+    .order('updated_at', { ascending: false });
+
+  if (error || !data) {
+    return mergeGuideArticles([], DEFAULT_GUIDES);
+  }
+
+  const dbParsed = (data as Article[])
+    .map(articleRowToGuide)
+    .filter((item): item is GuideWithMeta => Boolean(item));
+
+  return mergeGuideArticles(dbParsed, DEFAULT_GUIDES);
+}
+
+/**
+ * ดึงคู่มือจัดอันดับ 1 หน้าตาม slug (หาใน Supabase ก่อนแล้วค่อย fallback ไปยัง DEFAULT_GUIDES)
+ */
+export async function fetchGuideBySlug(slug: string): Promise<GuideWithMeta | null> {
+  const client = getSupabaseClient();
+  if (client) {
+    const { data, error } = await client
+      .from('articles')
+      .select('*')
+      .eq('silo', GUIDE_SILO)
+      .eq('slug', slug)
+      .eq('is_indexable', true)
+      .maybeSingle();
+
+    if (!error && data) {
+      const parsed = articleRowToGuide(data as Article);
+      if (parsed) return parsed;
+    }
+  }
+
+  return DEFAULT_GUIDES.find((g) => g.slug === slug) || null;
 }
 
 /**

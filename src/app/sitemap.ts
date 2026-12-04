@@ -1,9 +1,10 @@
 import type { MetadataRoute } from 'next';
-import { SAMPLE_DOOR_TYPES, SAMPLE_GUIDES } from '@/lib/data';
+import { SAMPLE_DOOR_TYPES } from '@/lib/data';
 import { buildSiteUrl } from '@/lib/site';
 import {
   fetchBrands,
   fetchComparisonArticles,
+  fetchGuideArticles,
   fetchProducts,
   fetchWikiArticles,
 } from '@/lib/supabase';
@@ -17,11 +18,12 @@ function toValidDate(value?: string | null, fallback = new Date()): Date {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [products, brands, comparisons, wikis] = await Promise.all([
+  const [products, brands, comparisons, wikis, guides] = await Promise.all([
     fetchProducts({ includeAccessories: true, inStockOnly: true }),
     fetchBrands(),
     fetchComparisonArticles(),
     fetchWikiArticles(),
+    fetchGuideArticles(),
   ]);
 
   const now = new Date();
@@ -59,8 +61,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   // Silo 2: Ranking Guides
-  for (const guide of SAMPLE_GUIDES) {
-    addEntry(`/guides/${guide.slug}`, 'weekly', 0.9);
+  for (const guide of guides) {
+    addEntry(`/guides/${guide.slug}`, 'weekly', 0.9, toValidDate(guide.updated_at, now));
   }
 
   // Silo 3: Brands

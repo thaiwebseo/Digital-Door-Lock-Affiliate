@@ -1,8 +1,15 @@
 import React from 'react';
 import { Metadata } from 'next';
 import Link from 'next/link';
-import { SAMPLE_GUIDES } from '@/lib/data';
-import { fetchGoogleFollowSettings, fetchProducts } from '@/lib/supabase';
+import { notFound } from 'next/navigation';
+import {
+  fetchGoogleFollowSettings,
+  fetchGuideArticles,
+  fetchGuideBySlug,
+  fetchProducts,
+} from '@/lib/supabase';
+import { formatThaiMonthYear } from '@/lib/guideArticles';
+import { resolveMediaUrl } from '@/lib/media';
 import { buildPageMetadata, buildSiteUrl } from '@/lib/site';
 import {
   JsonLd,
@@ -16,11 +23,13 @@ import { DoorCompatibilitySection } from '@/components/door-lock/DoorCompatibili
 import { Accordion } from '@/components/ui/Accordion';
 import { AdSlot } from '@/components/ads/AdSlot';
 import { GoogleFollowSlot } from '@/components/ads/GoogleFollowSlot';
+import { ProductWithBrand } from '@/types/database';
 
 export const revalidate = 3600;
 
-export function generateStaticParams() {
-  return SAMPLE_GUIDES.map((g) => ({ slug: g.slug }));
+export async function generateStaticParams() {
+  const guides = await fetchGuideArticles();
+  return guides.map((g) => ({ slug: g.slug }));
 }
 
 interface PageProps {
@@ -29,55 +38,67 @@ interface PageProps {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const guide = SAMPLE_GUIDES.find((g) => g.slug === slug) || SAMPLE_GUIDES[0];
+  const guide = await fetchGuideBySlug(slug);
 
-  const title = `${guide.title} | จัดอันดับและคู่มือเลือกซื้อปี 2026`;
-  const description = `${guide.excerpt} คัดเฉพาะรุ่นที่ช่างระบบล็อคแนะนำ วิเคราะห์ความหนาประตู ระยะบังใบ และข้อควรระวังหน้างานจริง เช็คราคา Shopee Mall`;
+  if (!guide) {
+    return {
+      title: 'ไม่พบคู่มือที่ค้นหา | DoorLockSpec',
+    };
+  }
+
+  const coverUrl = resolveMediaUrl(guide.cover_image);
+  const title = `${guide.title} | DoorLockSpec`;
+  const description =
+    guide.excerpt ||
+    'คัดเฉพาะรุ่นยอดนิยมบน Shopee Mall วิเคราะห์ความหนาประตู ระยะบังใบ และข้อควรระวังก่อนติดตั้ง';
 
   return buildPageMetadata({
     title,
     description,
     path: `/guides/${slug}`,
     type: 'article',
-    imageUrl: guide.cover_image,
+    imageUrl: coverUrl,
     imageAlt: guide.title,
   });
 }
 
 export default async function GuidePage({ params }: PageProps) {
   const { slug } = await params;
-  const guide = SAMPLE_GUIDES.find((g) => g.slug === slug) || SAMPLE_GUIDES[0];
-  const [products, googleSettings] = await Promise.all([
+  const [guide, products, googleSettings] = await Promise.all([
+    fetchGuideBySlug(slug),
     fetchProducts(),
     fetchGoogleFollowSettings(),
   ]);
 
-  const faqs = [
-    {
-      question: 'ประตูห้องคอนโดควรเลือก Digital Door Lock แบบไหนไม่ให้นิติบุคคลตำหนิ?',
-      answer:
-        'ควรเลือกรุ่นที่ใช้ตลับกุญแจ Mortise มาตรฐาน 6068 ที่สามารถครอบรูเจาะเก่าได้สนิท และตัวเครื่องภายนอกเป็นสีดำด้านหรือสีเข้มสุภาพตามระเบียบนิติ และหากเป็นประตูทนไฟ (Fire Door) ต้องใช้ช่างติดตั้งที่มีจิ๊กเจาะเฉพาะทางเพื่อไม่ให้กระทบสารกันไฟภายในบานครับ',
-    },
-    {
-      question: 'หากซื้อเฉพาะตัวเครื่องจาก Shopee แล้วจะหาช่างติดตั้งจากที่ไหน?',
-      answer:
-        'หากเลือกสินค้าที่มีป้าย "มีช่างติดตั้ง Shopee" ร้านค้าจะมีคูปองบริการ On-site Service ติดตั้งให้ถึงบ้าน แต่หากซื้อเฉพาะเครื่อง สามารถติดต่อช่างกุญแจเฉพาะทางดิจิตอลดอร์ล็อคในพื้นที่ โดยค่าบริการเจาะติดตั้งประตูไม้ทั่วไปจะอยู่ที่ประมาณ 1,500 - 2,500 บาทครับ',
-    },
-    {
-      question: 'ถ่านหมดเกลี้ยงตอนอยู่ข้างนอกห้อง จะทำอย่างไร?',
-      answer:
-        'กลอนประตูดิจิตอลทุกตัวในคู่มือนี้ มีพอร์ตกระตุ้นไฟฉุกเฉิน (Type-C หรือขั้วถ่าน 9V) อยู่ด้านใต้เครื่องฝั่งนอกห้อง สามารถนำ Power Bank มาเสียบจ่ายไฟชั่วคราวแล้วสแกนนิ้วเปิดประตูได้ทันที นอกจากนี้ยังมีกุญแจกลไกสำรอง (Mechanical Key) ที่ควรพกติดไว้ในกระเป๋าทำงานหรือเก็บไว้ในรถเสมอ',
-    },
-    {
-      question: 'ระหว่างรุ่นสแกนใบหน้า 3D กับรุ่นสแกนลายนิ้วมือ แบบไหนคุ้มค่ากว่า?',
-      answer:
-        'หากเป็นบ้านเดี่ยวหรือคอนโดที่มักถือของ ถือถุงกับข้าวเต็มสองมือ รุ่นสแกนใบหน้า 3D (เช่น Philips DDL702E) จะสะดวกสบายที่สุดเพราะเดินเข้าใกล้ประตูจะปลดล็อคให้เอง แต่หากเน้นความประหยัดและแบตเตอรี่ใช้งานได้นานเกิน 1 ปี รุ่นสแกนนิ้วมือและ Apple HomeKey (เช่น Aqara D100 หรือ Lockin S30 Pro) จะคุ้มค่ากว่ามากครับ',
-    },
-  ];
+  if (!guide) {
+    notFound();
+  }
+
+  const coverUrl = resolveMediaUrl(guide.cover_image);
+  const updatedLabel = guide.updated_label || formatThaiMonthYear(guide.updated_at);
+
+  // If admin picked custom featured products for this guide, prioritize them for QuickTopPicks
+  const productById = new Map(products.map((p) => [p.id, p]));
+  const curatedProducts: ProductWithBrand[] = guide.featured_product_ids
+    .map((id) => productById.get(id))
+    .filter((p): p is ProductWithBrand => Boolean(p));
+
+  const topPickProducts =
+    curatedProducts.length > 0
+      ? [
+          ...curatedProducts,
+          ...products.filter((p) => !curatedProducts.some((c) => c.id === p.id)),
+        ]
+      : products;
+
+  const introParagraphs = guide.intro_content
+    .split(/\r?\n\s*\r?\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
 
   const itemListSchema = buildItemListSchema(
     guide.title,
-    products.map((p, index) => ({
+    topPickProducts.slice(0, 10).map((p, index) => ({
       position: index + 1,
       name: p.model_name,
       url: buildSiteUrl(`/products/${p.slug}`),
@@ -88,15 +109,15 @@ export default async function GuidePage({ params }: PageProps) {
     headline: guide.title,
     description: guide.excerpt,
     url: buildSiteUrl(`/guides/${slug}`),
-    image: guide.cover_image,
+    image: coverUrl || undefined,
     articleSection: 'Top Rankings & Buying Guide',
     datePublished: guide.published_at || undefined,
     dateModified: guide.updated_at || undefined,
   });
 
-  const faqSchema = buildFaqSchema(faqs);
+  const faqSchema = buildFaqSchema(guide.faqs);
 
-  const accordionItems = faqs.map((faq, index) => ({
+  const accordionItems = guide.faqs.map((faq, index) => ({
     id: `faq-${index}`,
     question: faq.question,
     answer: faq.answer,
@@ -113,8 +134,19 @@ export default async function GuidePage({ params }: PageProps) {
         title={guide.title}
         subtitle={guide.subtitle}
         slug={slug}
-        updatedAt="กุมภาพันธ์ 2026"
+        updatedAt={updatedLabel}
       />
+
+      {/* Optional Custom Cover Image */}
+      {coverUrl && (
+        <figure className="my-6 overflow-hidden rounded-lg border border-hairline bg-alabaster">
+          <img
+            src={coverUrl}
+            alt={guide.title}
+            className="w-full aspect-[1200/630] object-cover"
+          />
+        </figure>
+      )}
 
       <GoogleFollowSlot
         placement="guide_article"
@@ -125,27 +157,26 @@ export default async function GuidePage({ params }: PageProps) {
       <AdSlot placement="article_top" className="my-6" />
 
       {/* Spec Introduction */}
-      <section className="my-8 bg-white border border-hairline rounded-lg p-6 md:p-8">
-        <span className="font-mono text-sm font-semibold text-shopee uppercase tracking-widest block mb-1">
-          SPEC &amp; POPULARITY NOTES
-        </span>
-        <h2 className="text-lg md:text-xl font-bold text-ink mb-3">
-          บทนำ: ทำไมการเลือกกลอนประตูจึงห้ามดูแค่ฟังก์ชันสวยงาม?
-        </h2>
-        <div className="text-base md:text-base text-slate-muted leading-relaxed space-y-3">
-          <p>
-            ปัญหาอันดับหนึ่งที่ผู้ซื้อกลอนประตูดิจิทัลออนไลน์มักพบคือ{' '}
-            <strong className="text-ink">&ldquo;สั่งซื้อมาแล้วแต่ใส่กับประตูไม่ได้&rdquo;</strong>{' '}
-            เนื่องจากระยะบังใบแคบเกินไป ความหนาประตูไม่ถึงเกณฑ์ หรือตลับกุญแจเดิมในบานประตูมีขนาดใหญ่กว่ากลอนใหม่
-          </p>
-          <p>
-            ในคู่มือนี้ เราจึงรวบรวมและสรุปเฉพาะรุ่นยอดนิยมบน Shopee Mall ที่มีศูนย์บริการในไทย มีบริการช่างติดตั้ง และผ่านเกณฑ์สเปกโครงสร้างประตู พร้อมระบุความหนาประตูขั้นต่ำและข้อควรเช็คก่อนสั่งซื้อไว้อย่างโปร่งใส
-          </p>
-        </div>
-      </section>
+      {(guide.intro_heading || introParagraphs.length > 0) && (
+        <section className="my-8 bg-white border border-hairline rounded-lg p-6 md:p-8">
+          <span className="font-mono text-sm font-semibold text-shopee uppercase tracking-widest block mb-1">
+            SPEC &amp; POPULARITY NOTES
+          </span>
+          {guide.intro_heading && (
+            <h2 className="text-lg md:text-xl font-bold text-ink mb-3">
+              {guide.intro_heading}
+            </h2>
+          )}
+          <div className="text-base text-slate-muted leading-relaxed space-y-3">
+            {introParagraphs.map((para, idx) => (
+              <p key={idx}>{para}</p>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 2. Quick Top 3 Skim Summary */}
-      <QuickTopPicks products={products} />
+      <QuickTopPicks products={topPickProducts} productNotes={guide.product_notes} />
 
       <GoogleFollowSlot
         placement="guide_article"
@@ -156,7 +187,7 @@ export default async function GuidePage({ params }: PageProps) {
       <AdSlot placement="article_mid" className="my-8" />
 
       {/* 3 & 4. Interactive Spec Filter & Ranked Product Cards */}
-      <DoorCompatibilitySection products={products} />
+      <DoorCompatibilitySection products={topPickProducts} />
 
       {/* 5. Installation Pre-Check (3 Photo Angles before buying on Shopee) */}
       <section className="my-12 bg-white border border-hairline rounded-lg p-6 md:p-8 lg:p-10">
@@ -214,21 +245,23 @@ export default async function GuidePage({ params }: PageProps) {
       </section>
 
       {/* 6. FAQ Accordion */}
-      <section className="my-12">
-        <div className="mb-6">
-          <span className="font-mono text-sm font-bold text-shopee uppercase tracking-widest block mb-1">
-            FREQUENTLY ASKED QUESTIONS
-          </span>
-          <h2 className="text-xl md:text-2xl font-bold text-ink tracking-tight">
-            คำถามที่พบบ่อยก่อนซื้อกลอนประตูดิจิทัล (FAQ)
-          </h2>
-          <p className="text-[15px] md:text-base text-slate-muted mt-1">
-            รวบรวมข้อสงสัยเกี่ยวกับการติดตั้ง นิติบุคคลคอนโด และการแก้ปัญหาแบตเตอรี่
-          </p>
-        </div>
+      {accordionItems.length > 0 && (
+        <section className="my-12">
+          <div className="mb-6">
+            <span className="font-mono text-sm font-bold text-shopee uppercase tracking-widest block mb-1">
+              FREQUENTLY ASKED QUESTIONS
+            </span>
+            <h2 className="text-xl md:text-2xl font-bold text-ink tracking-tight">
+              คำถามที่พบบ่อยก่อนซื้อกลอนประตูดิจิทัล (FAQ)
+            </h2>
+            <p className="text-[15px] md:text-base text-slate-muted mt-1">
+              รวบรวมข้อสงสัยเกี่ยวกับการติดตั้ง นิติบุคคลคอนโด และการแก้ปัญหาแบตเตอรี่
+            </p>
+          </div>
 
-        <Accordion items={accordionItems} />
-      </section>
+          <Accordion items={accordionItems} />
+        </section>
+      )}
 
       <GoogleFollowSlot
         placement="guide_article"
@@ -254,24 +287,24 @@ export default async function GuidePage({ params }: PageProps) {
           <span className="text-slate-muted">รวมรุ่นสำหรับประตูไม้ คอนโด และบานเลื่อน</span>
         </Link>
         <Link
-          href="/brands/conlock"
+          href="/brands"
           className="p-4 bg-white rounded-lg border border-hairline hover:border-ink transition-colors"
         >
           <span className="font-mono text-sm text-shopee font-semibold uppercase block mb-1">
             SILO 3 / BRANDS
           </span>
-          <strong className="block text-ink text-base mb-0.5">เจาะลึกแบรนด์ Conlock</strong>
-          <span className="text-slate-muted">รวม 25 รุ่นแท้จาก Shopee Mall ประกันศูนย์ไทย</span>
+          <strong className="block text-ink text-base mb-0.5">รวมแบรนด์ร้านทางการ</strong>
+          <span className="text-slate-muted">เทียบสเปกทุกแบรนด์แท้จาก Shopee Mall ประกันศูนย์ไทย</span>
         </Link>
         <Link
-          href="/compare/conlock-cl-x1-vs-conlock-cl-x30"
+          href="/compare"
           className="p-4 bg-white rounded-lg border border-hairline hover:border-ink transition-colors"
         >
           <span className="font-mono text-sm text-shopee font-semibold uppercase block mb-1">
             SILO 4 / COMPARE
           </span>
           <strong className="block text-ink text-base mb-0.5">เทียบรุ่นชนรุ่น</strong>
-          <span className="text-slate-muted">สเปกชนสเปก Conlock CL-X1 vs CL-X30</span>
+          <span className="text-slate-muted">เลือก 2–3 รุ่นเปรียบเทียบสเปกและราคาแบบจุดต่อจุด</span>
         </Link>
       </nav>
     </div>

@@ -1,8 +1,8 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { SAMPLE_GUIDES } from '@/lib/data';
-import { fetchWikiArticles } from '@/lib/supabase';
+import { fetchGuideArticles, fetchWikiArticles } from '@/lib/supabase';
+import { formatThaiMonthYear } from '@/lib/guideArticles';
 import { buildPageMetadata, buildSiteUrl } from '@/lib/site';
 import { resolveMediaUrl } from '@/lib/media';
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs';
@@ -19,18 +19,21 @@ export const metadata: Metadata = buildPageMetadata({
 });
 
 export default async function GuidesIndexPage() {
-  const wikiArticles = await fetchWikiArticles();
+  const [guideArticles, wikiArticles] = await Promise.all([
+    fetchGuideArticles(),
+    fetchWikiArticles(),
+  ]);
   const buyingGuides = wikiArticles.filter((art) => art.category === 'buying_guide');
 
   const allGuideEntries = [
-    ...SAMPLE_GUIDES.map((g) => ({
+    ...guideArticles.map((g) => ({
       id: g.id,
       href: `/guides/${g.slug}`,
       title: g.title,
       excerpt: g.excerpt,
       cover_image: resolveMediaUrl(g.cover_image),
-      badge: 'จัดอันดับ 10 รุ่นหลัก',
-      meta: `อัปเดต ${g.updated_at}`,
+      badge: g.badge_label || 'จัดอันดับ 10 รุ่นหลัก',
+      meta: `อัปเดต ${g.updated_label || formatThaiMonthYear(g.updated_at)}`,
     })),
     ...buyingGuides.map((art) => ({
       id: art.id,

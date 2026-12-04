@@ -11,6 +11,13 @@ import { AdminDashboard } from '@/components/admin/AdminDashboard';
 import { AdminView } from '@/components/admin/adminTypes';
 import { getHostingerBridgeConfig } from '@/lib/hostingerBridge';
 import { articleRowToComparison, ComparisonWithMeta } from '@/lib/compareArticles';
+import {
+  DEFAULT_GUIDES,
+  GUIDE_SILO,
+  GuideWithMeta,
+  articleRowToGuide,
+  mergeGuideArticles,
+} from '@/lib/guideArticles';
 import { articleRowToWiki, WikiWithMeta } from '@/lib/wikiArticles';
 import {
   AdBannerItem,
@@ -61,6 +68,7 @@ const VALID_VIEWS: AdminView[] = [
   'edit',
   'brands',
   'comparisons',
+  'guides',
   'articles',
   'ads',
   'seo',
@@ -136,6 +144,7 @@ export default async function AdminPage({
     productsRes,
     bannerColCheck,
     compareRes,
+    guidesRes,
     wikiRes,
     adsRes,
     googleSettingsRes,
@@ -155,6 +164,11 @@ export default async function AdminPage({
       .from('articles')
       .select('*')
       .eq('silo', 'compare')
+      .order('updated_at', { ascending: false }),
+    supabase
+      .from('articles')
+      .select('*')
+      .eq('silo', GUIDE_SILO)
       .order('updated_at', { ascending: false }),
     supabase
       .from('articles')
@@ -224,6 +238,10 @@ export default async function AdminPage({
   const initialComparisons = ((compareRes.data as Article[]) || [])
     .map(articleRowToComparison)
     .filter((item): item is ComparisonWithMeta => Boolean(item));
+  const dbGuides = ((guidesRes.data as Article[]) || [])
+    .map(articleRowToGuide)
+    .filter((item): item is GuideWithMeta => Boolean(item));
+  const initialGuideArticles = mergeGuideArticles(dbGuides, DEFAULT_GUIDES);
   const initialWikiArticles = ((wikiRes.data as Article[]) || [])
     .map(articleRowToWiki)
     .filter((item): item is WikiWithMeta => Boolean(item));
@@ -267,6 +285,7 @@ export default async function AdminPage({
       initialBrands={brands}
       initialProducts={products}
       initialComparisons={initialComparisons}
+      initialGuideArticles={initialGuideArticles}
       initialWikiArticles={initialWikiArticles}
       initialAds={initialAds}
       initialGoogleSettings={initialGoogleSettings}

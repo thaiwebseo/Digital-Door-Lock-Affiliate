@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
-import { SAMPLE_DOOR_TYPES, SAMPLE_GUIDES } from '@/lib/data';
+import { SAMPLE_DOOR_TYPES } from '@/lib/data';
 import { SITE_DESCRIPTION, SITE_NAME, buildSiteUrl } from '@/lib/site';
 import {
   fetchBrands,
   fetchComparisonArticles,
+  fetchGuideArticles,
   fetchProducts,
   fetchWikiArticles,
 } from '@/lib/supabase';
@@ -11,11 +12,12 @@ import {
 export const revalidate = 3600;
 
 export async function GET() {
-  const [products, brands, comparisons, wikis] = await Promise.all([
+  const [products, brands, comparisons, wikis, guides] = await Promise.all([
     fetchProducts({ includeAccessories: true, inStockOnly: true }),
     fetchBrands(),
     fetchComparisonArticles(),
     fetchWikiArticles(),
+    fetchGuideArticles(),
   ]);
 
   const locks = products.filter((p) => p.product_category !== 'accessory');
@@ -40,7 +42,7 @@ export async function GET() {
     `- [เกี่ยวกับเรา เกณฑ์ประเมิน Spec Score และนโยบายความโปร่งใส](${buildSiteUrl('/about')})`,
     '',
     '## Ranking Guides',
-    ...SAMPLE_GUIDES.map(
+    ...guides.map(
       (g) => `- [${g.title}](${buildSiteUrl(`/guides/${g.slug}`)}): ${g.excerpt}`
     ),
     '',

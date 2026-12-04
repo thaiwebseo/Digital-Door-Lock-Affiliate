@@ -15,6 +15,7 @@ export type AdminView =
   | 'edit'
   | 'brands'
   | 'comparisons'
+  | 'guides'
   | 'articles'
   | 'ads'
   | 'seo'

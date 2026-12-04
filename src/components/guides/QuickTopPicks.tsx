@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/Badge';
 
 interface QuickTopPicksProps {
   products: ProductWithBrand[];
+  productNotes?: Record<string, string>;
   className?: string;
 }
 
@@ -13,21 +14,22 @@ const topPickBadges = [
   {
     ribbon: 'แนะนำอันดับ 1',
     ribbonClass: 'bg-shopee text-white',
-    highlight: 'สแกนใบหน้า 3D Dual-Cam ความเร็ว 0.42 วิ ดันเปิดทันทีไม่ต้องแตะเครื่อง',
   },
   {
-    ribbon: 'สมาร์ทโฮมยอดเยี่ยม',
+    ribbon: 'แนะนำอันดับ 2',
     ribbonClass: 'bg-ink text-white',
-    highlight: 'แตะ iPhone หรือ Apple Watch ปลดล็อคทันทีผ่าน Apple Home Key',
   },
   {
-    ribbon: 'ทนทานสูงสุด',
+    ribbon: 'แนะนำอันดับ 3',
     ribbonClass: 'bg-ink text-white',
-    highlight: 'แบรนด์ระดับตำนาน มือจับเคลือบสารต้านแบคทีเรีย ตลับ Mortise เหล็กกล้า',
   },
 ];
 
-export function QuickTopPicks({ products, className = '' }: QuickTopPicksProps) {
+export function QuickTopPicks({
+  products,
+  productNotes,
+  className = '',
+}: QuickTopPicksProps) {
   const topThree = products.slice(0, 3);
 
   return (
@@ -88,7 +90,9 @@ export function QuickTopPicks({ products, className = '' }: QuickTopPicksProps) 
                   </Link>
                 </h3>
                 <p className="text-[15px] text-slate-muted line-clamp-2 leading-relaxed mb-4">
-                  {meta.highlight}
+                  {productNotes?.[product.id] ||
+                    product.pros?.[0] ||
+                    `รองรับความหนาประตู ≥ ${product.min_door_thickness_mm} มม. • ${product.battery_type}`}
                 </p>
 
                 <div className="space-y-1.5 py-2.5 px-3 bg-alabaster border border-hairline rounded mb-4 text-[15px]">
@@ -119,6 +123,7 @@ export function QuickTopPicks({ products, className = '' }: QuickTopPicksProps) 
                   href={product.shopee_aff_url}
                   target="_blank"
                   rel="sponsored nofollow noopener"
+                  data-product-slug={product.slug}
                   className="w-full flex items-center justify-center gap-1.5 bg-shopee hover:bg-shopee-hover text-white text-[15px] font-semibold py-2.5 px-3 rounded transition-colors active:translate-y-px"
                 >
                   <span>เช็คราคา Shopee Mall</span>

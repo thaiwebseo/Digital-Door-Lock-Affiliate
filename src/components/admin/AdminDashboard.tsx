@@ -22,11 +22,13 @@ import { AdminProductEditor } from './AdminProductEditor';
 import { AdminMediaLibrary } from './AdminMediaLibrary';
 import { AdminBrandsManager } from './AdminBrandsManager';
 import { AdminComparisonsManager } from './AdminComparisonsManager';
+import { AdminGuidesManager } from './AdminGuidesManager';
 import { AdminArticlesManager } from './AdminArticlesManager';
 import { AdminAdsManager } from './AdminAdsManager';
 import { AdminHomeFeaturedManager } from './AdminHomeFeaturedManager';
 import { AdminSeoManager } from './AdminSeoManager';
 import { ComparisonWithMeta } from '@/lib/compareArticles';
+import { GuideWithMeta } from '@/lib/guideArticles';
 import { WikiWithMeta } from '@/lib/wikiArticles';
 import {
   AdBannerItem,
@@ -43,6 +45,7 @@ interface AdminDashboardProps {
   initialBrands: Brand[];
   initialProducts: ProductWithBrand[];
   initialComparisons?: ComparisonWithMeta[];
+  initialGuideArticles?: GuideWithMeta[];
   initialWikiArticles?: WikiWithMeta[];
   initialAds?: AdBannerItem[];
   initialGoogleSettings?: GoogleFollowSettings;
@@ -62,6 +65,7 @@ export function AdminDashboard({
   initialBrands,
   initialProducts,
   initialComparisons = [],
+  initialGuideArticles = [],
   initialWikiArticles = [],
   initialAds = [],
   initialGoogleSettings = DEFAULT_GOOGLE_FOLLOW_SETTINGS,
@@ -742,6 +746,13 @@ export function AdminDashboard({
       onClick: () => navigateView('comparisons'),
     },
     {
+      id: 'guides',
+      label: 'คู่มือจัดอันดับ (/guides)',
+      badge: initialGuideArticles.length,
+      active: activeView === 'guides',
+      onClick: () => navigateView('guides'),
+    },
+    {
       id: 'articles',
       label: 'บทความ & คู่มือ',
       badge: initialWikiArticles.length,
@@ -958,6 +969,14 @@ export function AdminDashboard({
             <AdminComparisonsManager
               products={products}
               initialComparisons={initialComparisons}
+            />
+          )}
+
+          {activeView === 'guides' && (
+            <AdminGuidesManager
+              brands={brands}
+              products={products}
+              initialGuides={initialGuideArticles}
             />
           )}
 
