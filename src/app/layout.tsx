@@ -127,21 +127,23 @@ export default async function RootLayout({
                 <img
                   src={seoSettings.site_logo_url}
                   alt={SITE_NAME}
-                  className="h-9 w-auto max-w-[160px] object-contain rounded shrink-0"
+                  className="h-10 sm:h-11 w-auto max-w-[200px] object-contain shrink-0"
                 />
               ) : (
-                <div className="w-9 h-9 rounded bg-ink text-white flex items-center justify-center font-mono font-bold text-base tracking-tight transition-colors group-hover:bg-shopee shrink-0">
-                  DL
-                </div>
+                <>
+                  <div className="w-9 h-9 rounded bg-ink text-white flex items-center justify-center font-mono font-bold text-base tracking-tight transition-colors group-hover:bg-shopee shrink-0">
+                    DL
+                  </div>
+                  <div className="flex flex-col whitespace-nowrap">
+                    <span className="font-mono font-bold text-base tracking-wide text-ink leading-none uppercase">
+                      DOORLOCK<span className="text-shopee">SPEC</span>
+                    </span>
+                    <span className="text-sm text-slate-muted mt-0.5">
+                      คู่มือกลอนประตูดิจิทัล {currentYear}
+                    </span>
+                  </div>
+                </>
               )}
-              <div className="flex flex-col whitespace-nowrap">
-                <span className="font-mono font-bold text-base tracking-wide text-ink leading-none uppercase">
-                  DOORLOCK<span className="text-shopee">SPEC</span>
-                </span>
-                <span className="text-sm text-slate-muted mt-0.5">
-                  คู่มือกลอนประตูดิจิทัล {currentYear}
-                </span>
-              </div>
             </Link>
 
             {/* Navigation Links */}
@@ -193,16 +195,18 @@ export default async function RootLayout({
                     <img
                       src={seoSettings.site_logo_url}
                       alt={SITE_NAME}
-                      className="h-8 w-auto max-w-[140px] object-contain rounded shrink-0"
+                      className="h-9 sm:h-10 w-auto max-w-[200px] object-contain shrink-0"
                     />
                   ) : (
-                    <div className="w-7 h-7 rounded bg-ink text-white flex items-center justify-center font-mono font-bold text-[15px]">
-                      DL
-                    </div>
+                    <>
+                      <div className="w-7 h-7 rounded bg-ink text-white flex items-center justify-center font-mono font-bold text-[15px]">
+                        DL
+                      </div>
+                      <span className="font-mono font-bold text-base text-ink tracking-wide uppercase">
+                        DOORLOCKSPEC THAILAND
+                      </span>
+                    </>
                   )}
-                  <span className="font-mono font-bold text-base text-ink tracking-wide uppercase">
-                    DOORLOCKSPEC THAILAND
-                  </span>
                 </div>
                 <p className="text-[15px] text-slate-muted leading-relaxed max-w-md">
                   เว็บไซต์ให้ข้อมูลและวิเคราะห์สเปกกลอนประตูดิจิทัลเชิงวิศวกรรม โดยมุ่งเน้นความเข้ากันได้ของบานประตูในไทย ความปลอดภัยของตลับกลไก และแนะนำร้านค้าทางการ Shopee Mall แท้
