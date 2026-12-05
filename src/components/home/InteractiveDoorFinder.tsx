@@ -55,6 +55,7 @@ export function InteractiveDoorFinder({
   const [needWaterproof, setNeedWaterproof] = useState(false);
   const [needAppControl, setNeedAppControl] = useState(false);
   const [needShopeeInstall, setNeedShopeeInstall] = useState(false);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
 
@@ -265,48 +266,76 @@ export function InteractiveDoorFinder({
     needAppControl ||
     needShopeeInstall;
 
+  const extraMobileFilterCount =
+    (selectedBrandId !== 'all' ? 1 : 0) +
+    (selectedBudget !== 'all' ? 1 : 0) +
+    (needFaceScan ? 1 : 0) +
+    (needWaterproof ? 1 : 0) +
+    (needAppControl ? 1 : 0) +
+    (needShopeeInstall ? 1 : 0);
+
+  const selectedBrandName = useMemo(
+    () => availableBrands.find((b) => b.id === selectedBrandId)?.name || '',
+    [availableBrands, selectedBrandId]
+  );
+
   const visibleProducts = filteredProducts.slice(0, visibleCount);
   const remainingCount = Math.max(0, filteredProducts.length - visibleProducts.length);
 
   return (
     <section
       id="finder"
-      className="bg-white border border-hairline rounded-lg p-5 sm:p-8"
+      className="bg-white border border-hairline rounded-lg p-3.5 sm:p-8"
     >
       {/* Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-hairline">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4 pb-4 sm:pb-6 border-b border-hairline">
         <div>
-          <span className="inline-flex items-center gap-1.5 font-mono text-[15px] font-semibold text-shopee uppercase tracking-wider mb-1">
+          <span className="inline-flex items-center gap-1.5 font-mono text-xs sm:text-[15px] font-semibold text-shopee uppercase tracking-wider mb-1">
             <span className="w-1.5 h-1.5 rounded-full bg-shopee" />
             <span>INTERACTIVE PRODUCT FINDER</span>
           </span>
-          <h2 className="text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+          <h2 className="text-xl sm:text-3xl font-bold text-ink tracking-tight leading-snug">
             ค้นหากลอนประตูดิจิตอล &amp; อุปกรณ์เสริมที่ตรงรุ่นบ้านคุณ
           </h2>
-          <p className="text-base text-slate-muted mt-1">
+          <p className="text-sm sm:text-base text-slate-muted mt-1">
             กรองได้ครบทั้งหมวดสินค้า แบรนด์ ประเภทบานประตู งบประมาณ และฟีเจอร์ปลดล็อคสำคัญ
           </p>
         </div>
 
         <Link
           href="/wiki/door-measurement-guide"
-          className="text-[15px] sm:text-base font-semibold text-ink hover:text-shopee transition-colors whitespace-nowrap"
+          className="text-sm sm:text-base font-semibold text-ink hover:text-shopee transition-colors whitespace-nowrap"
         >
           คู่มือ 4 จุดวัดขนาดก่อนซื้อ &rarr;
         </Link>
       </div>
 
-      {/* Upgraded Filter Control Panel */}
-      <div className="bg-alabaster border border-hairline rounded-lg p-4 sm:p-5 my-6 space-y-5">
-        {/* Row 1: Category Tabs + Search + Sort */}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          {/* Category Segmented Tabs */}
-          <div className="inline-flex flex-wrap items-center gap-1.5 bg-white border border-hairline p-1 rounded-lg self-start">
+      {/* Upgraded Mobile-First Filter Control Panel */}
+      <div className="bg-alabaster border border-hairline rounded-xl p-3 sm:p-5 my-4 sm:my-6 space-y-3.5 sm:space-y-5">
+        {/* Row 1: Category Segmented Control + Search + Sort (+ Mobile Filter Toggle) */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 sm:gap-3">
+          {/* Category Segmented Tabs: Neat 3-column 1-row bar on mobile, inline pills on sm+ */}
+          <div className="grid grid-cols-3 sm:inline-flex items-center gap-1 bg-white border border-hairline p-1 rounded-lg w-full sm:w-auto">
             {(
               [
-                { id: 'lock', label: 'กลอนประตูดิจิตอล', count: categoryCounts.lock },
-                { id: 'accessory', label: 'อุปกรณ์เสริม / ตู้เซฟ', count: categoryCounts.accessory },
-                { id: 'all', label: 'ทั้งหมด', count: categoryCounts.all },
+                {
+                  id: 'lock',
+                  label: 'กลอนประตูดิจิตอล',
+                  mobileLabel: 'กลอนประตู',
+                  count: categoryCounts.lock,
+                },
+                {
+                  id: 'accessory',
+                  label: 'อุปกรณ์เสริม / ตู้เซฟ',
+                  mobileLabel: 'อุปกรณ์เสริม',
+                  count: categoryCounts.accessory,
+                },
+                {
+                  id: 'all',
+                  label: 'ทั้งหมด',
+                  mobileLabel: 'ทั้งหมด',
+                  count: categoryCounts.all,
+                },
               ] as const
             ).map((tab) => {
               const active = selectedCategory === tab.id;
@@ -315,15 +344,16 @@ export function InteractiveDoorFinder({
                   key={tab.id}
                   type="button"
                   onClick={() => handleCategoryChange(tab.id)}
-                  className={`px-3.5 py-2 rounded-md text-[15px] font-semibold transition-colors flex items-center gap-1.5 ${
+                  className={`px-2 sm:px-3.5 py-2 rounded-md text-xs sm:text-[15px] font-semibold transition-all flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${
                     active
                       ? 'bg-ink text-white shadow-sm'
                       : 'text-slate-muted hover:text-ink hover:bg-alabaster'
                   }`}
                 >
-                  <span>{tab.label}</span>
+                  <span className="sm:hidden">{tab.mobileLabel}</span>
+                  <span className="hidden sm:inline">{tab.label}</span>
                   <span
-                    className={`font-mono text-xs px-1.5 py-0.5 rounded ${
+                    className={`font-mono text-[11px] sm:text-xs px-1.5 py-0.5 rounded ${
                       active ? 'bg-white/20 text-white' : 'bg-sand text-ink'
                     }`}
                   >
@@ -334,9 +364,23 @@ export function InteractiveDoorFinder({
             })}
           </div>
 
-          {/* Search & Sort */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 lg:max-w-lg">
+          {/* Search & Sort + Mobile Filter Trigger */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-2.5 flex-1 lg:max-w-lg">
             <div className="relative flex-1">
+              <svg
+                className="w-4 h-4 text-slate-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"
+                />
+              </svg>
               <input
                 type="text"
                 value={searchQuery}
@@ -344,114 +388,90 @@ export function InteractiveDoorFinder({
                   setSearchQuery(e.target.value);
                   setVisibleCount(INITIAL_VISIBLE);
                 }}
-                placeholder="ค้นหาชื่อรุ่น เช่น CL-X1, 623, สแกนใบหน้า, บัตร IC..."
-                className="w-full pl-3.5 pr-8 py-2 text-[15px] bg-white border border-hairline rounded-md text-ink placeholder:text-slate-muted/80 focus:outline-none focus:border-ink"
+                placeholder="ค้นหารุ่น เช่น CL-X1, 623, สแกนหน้า..."
+                className="w-full pl-9 pr-8 py-2 text-sm sm:text-[15px] bg-white border border-hairline rounded-lg text-ink placeholder:text-slate-muted/80 focus:outline-none focus:border-ink"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
                   aria-label="ล้างคำค้นหา"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-muted hover:text-ink font-bold text-sm"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-muted hover:text-ink font-bold text-base"
                 >
                   ×
                 </button>
               )}
             </div>
 
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
-              aria-label="เรียงลำดับสินค้า"
-              className="px-3 py-2 text-[15px] font-medium bg-white border border-hairline rounded-md text-ink focus:outline-none focus:border-ink"
-            >
-              <option value="popular">เรียง: ยอดนิยมสูงสุด</option>
-              <option value="price_asc">เรียง: ราคาต่ำ → สูง</option>
-              <option value="price_desc">เรียง: ราคาสูง → ต่ำ</option>
-              <option value="features">เรียง: ฟังก์ชันเยอะสุด</option>
-            </select>
+            {/* Mobile: Sort + Filter Toggle side by side on 1 neat row */}
+            <div className="grid grid-cols-2 sm:flex items-center gap-2">
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as SortOption)}
+                aria-label="เรียงลำดับสินค้า"
+                className="w-full sm:w-auto px-2.5 sm:px-3 py-2 text-xs sm:text-[15px] font-semibold bg-white border border-hairline rounded-lg text-ink focus:outline-none focus:border-ink"
+              >
+                <option value="popular">เรียง: ยอดนิยม</option>
+                <option value="price_asc">ราคา: ต่ำ → สูง</option>
+                <option value="price_desc">ราคา: สูง → ต่ำ</option>
+                <option value="features">ฟังก์ชันเยอะสุด</option>
+              </select>
+
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen((v) => !v)}
+                aria-expanded={mobileFiltersOpen}
+                className={`sm:hidden flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold border transition-colors ${
+                  mobileFiltersOpen || extraMobileFilterCount > 0
+                    ? 'bg-shopee text-white border-shopee'
+                    : 'bg-white text-ink border-hairline'
+                }`}
+              >
+                <svg
+                  className="w-3.5 h-3.5 stroke-current shrink-0"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M3 4h18M6 12h12M10 20h4"
+                  />
+                </svg>
+                <span>{mobileFiltersOpen ? 'ซ่อนตัวกรอง' : 'ตัวกรองเพิ่ม'}</span>
+                {extraMobileFilterCount > 0 && (
+                  <span className="font-mono text-[11px] bg-white/25 text-white px-1.5 rounded-full">
+                    {extraMobileFilterCount}
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Row 2: Brand Filter Pills */}
-        {availableBrands.length > 0 && (
-          <div className="pt-4 border-t border-hairline">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-bold text-ink uppercase tracking-wide mr-1">
-                แบรนด์:
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedBrandId('all');
-                  setVisibleCount(INITIAL_VISIBLE);
-                }}
-                className={`px-3 py-1.5 rounded-full text-sm font-semibold border transition-colors flex items-center gap-1.5 ${
-                  selectedBrandId === 'all'
-                    ? 'bg-shopee text-white border-shopee'
-                    : 'bg-white text-ink border-hairline hover:border-ink'
-                }`}
-              >
-                <span>ทุกแบรนด์</span>
-                <span
-                  className={`font-mono text-xs ${
-                    selectedBrandId === 'all' ? 'text-white/90' : 'text-slate-muted'
-                  }`}
-                >
-                  ({brandCounts.total})
-                </span>
-              </button>
-
-              {availableBrands.map((brand) => {
-                const count = brandCounts.counts.get(brand.id) || 0;
-                const active = selectedBrandId === brand.id;
-                return (
-                  <button
-                    key={brand.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedBrandId(brand.id);
-                      setVisibleCount(INITIAL_VISIBLE);
-                    }}
-                    className={`px-3 py-1.5 rounded-full text-sm font-semibold border transition-colors flex items-center gap-1.5 ${
-                      active
-                        ? 'bg-shopee text-white border-shopee'
-                        : 'bg-white text-ink border-hairline hover:border-ink'
-                    }`}
-                  >
-                    <span>{brand.name}</span>
-                    <span
-                      className={`font-mono text-xs ${
-                        active ? 'text-white/90' : 'text-slate-muted'
-                      }`}
-                    >
-                      ({count})
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Row 3: Door Type Grid (only when browsing locks or all) */}
+        {/* Row 2: Door Type — Smooth horizontal swipe pills on mobile, rich 4-col grid on sm+ */}
         {selectedCategory !== 'accessory' && (
-          <div className="pt-4 border-t border-hairline">
-            <div className="flex items-center justify-between mb-2.5">
-              <span className="text-sm font-bold text-ink uppercase tracking-wide">
+          <div className="pt-3 sm:pt-4 border-t border-hairline">
+            <div className="flex items-center justify-between mb-2 sm:mb-2.5">
+              <span className="text-xs sm:text-sm font-bold text-ink uppercase tracking-wide">
                 ประเภทบานประตูที่ต้องการติดตั้ง:
               </span>
+              <span className="sm:hidden text-[11px] text-slate-muted">เลื่อนดูเพิ่ม &rarr;</span>
               {selectedDoor !== 'all' && (
                 <button
                   type="button"
                   onClick={() => setSelectedDoor('all')}
-                  className="text-xs font-semibold text-shopee hover:underline"
+                  className="hidden sm:inline text-xs font-semibold text-shopee hover:underline"
                 >
                   แสดงทุกประเภทประตู
                 </button>
               )}
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+
+            {/* Mobile Horizontal Swipeable Door Chips (zero awkward mid-word wrapping!) */}
+            <div className="flex sm:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1">
               {DOOR_OPTIONS.map((opt) => {
                 const isSelected = selectedDoor === opt.id;
                 const count = doorCounts[opt.id] ?? 0;
@@ -464,7 +484,42 @@ export function InteractiveDoorFinder({
                       setSelectedDoor(opt.id);
                       setVisibleCount(INITIAL_VISIBLE);
                     }}
-                    className={`text-left p-2.5 sm:p-3 rounded-md border transition-all ${
+                    className={`shrink-0 px-3 py-2 rounded-full text-xs font-semibold border transition-all flex items-center gap-1.5 whitespace-nowrap ${
+                      isSelected
+                        ? 'bg-ink text-white border-ink shadow-sm'
+                        : isEmpty
+                          ? 'bg-white/60 text-slate-muted border-hairline/70'
+                          : 'bg-white text-ink border-hairline'
+                    }`}
+                  >
+                    <span>{opt.label}</span>
+                    <span
+                      className={`font-mono text-[11px] px-1.5 py-0.5 rounded-full ${
+                        isSelected ? 'bg-white/20 text-white' : 'bg-alabaster text-slate-muted'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Desktop/Tablet 4-Column Architectural Door Cards */}
+            <div className="hidden sm:grid sm:grid-cols-4 gap-2">
+              {DOOR_OPTIONS.map((opt) => {
+                const isSelected = selectedDoor === opt.id;
+                const count = doorCounts[opt.id] ?? 0;
+                const isEmpty = opt.id !== 'all' && count === 0;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedDoor(opt.id);
+                      setVisibleCount(INITIAL_VISIBLE);
+                    }}
+                    className={`text-left p-3 rounded-md border transition-all ${
                       isSelected
                         ? 'border-ink bg-ink text-white shadow-sm'
                         : isEmpty
@@ -473,7 +528,7 @@ export function InteractiveDoorFinder({
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">
-                      <span className="text-[14px] sm:text-[15px] font-semibold leading-snug">
+                      <span className="text-[15px] font-semibold leading-snug">
                         {opt.label}
                       </span>
                       <span
@@ -500,89 +555,252 @@ export function InteractiveDoorFinder({
           </div>
         )}
 
-        {/* Row 4: Budget + Quick Feature Toggles */}
-        <div className="pt-4 border-t border-hairline flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-sm font-bold text-ink uppercase tracking-wide mr-1">
-              งบประมาณ:
-            </span>
-            {BUDGET_OPTIONS.map((tier) => {
-              const active = selectedBudget === tier.id;
-              return (
+        {/* Active Extra Filter Chips Strip on Mobile (when extra drawer is collapsed) */}
+        {!mobileFiltersOpen && extraMobileFilterCount > 0 && (
+          <div className="flex sm:hidden flex-wrap items-center gap-1.5 pt-2 border-t border-hairline">
+            {selectedBrandId !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setSelectedBrandId('all')}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-shopee/10 border border-shopee/30 text-shopee text-xs font-semibold"
+              >
+                <span>{selectedBrandName}</span>
+                <span>×</span>
+              </button>
+            )}
+            {selectedBudget !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setSelectedBudget('all')}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-ink text-white text-xs font-semibold"
+              >
+                <span>{BUDGET_OPTIONS.find((b) => b.id === selectedBudget)?.label}</span>
+                <span>×</span>
+              </button>
+            )}
+            {needFaceScan && (
+              <button
+                type="button"
+                onClick={() => setNeedFaceScan(false)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DCFCE7] border border-[#16A34A] text-[#166534] text-xs font-semibold"
+              >
+                <span>สแกนใบหน้า</span>
+                <span>×</span>
+              </button>
+            )}
+            {needWaterproof && (
+              <button
+                type="button"
+                onClick={() => setNeedWaterproof(false)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DCFCE7] border border-[#16A34A] text-[#166534] text-xs font-semibold"
+              >
+                <span>กันน้ำ</span>
+                <span>×</span>
+              </button>
+            )}
+            {needAppControl && (
+              <button
+                type="button"
+                onClick={() => setNeedAppControl(false)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DCFCE7] border border-[#16A34A] text-[#166534] text-xs font-semibold"
+              >
+                <span>แอปมือถือ</span>
+                <span>×</span>
+              </button>
+            )}
+            {needShopeeInstall && (
+              <button
+                type="button"
+                onClick={() => setNeedShopeeInstall(false)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DCFCE7] border border-[#16A34A] text-[#166534] text-xs font-semibold"
+              >
+                <span>มีช่างติดตั้ง</span>
+                <span>×</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Collapsible Extra Filters on Mobile (Always Open on Desktop sm+) */}
+        <div
+          className={`${
+            mobileFiltersOpen ? 'block' : 'hidden'
+          } sm:block space-y-4 pt-3 sm:pt-4 border-t border-hairline`}
+        >
+          {/* Brand Filter: Horizontal swipe rail on mobile, wrap on desktop */}
+          {availableBrands.length > 0 && (
+            <div className="space-y-2 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-2">
+              <span className="block sm:inline text-xs sm:text-sm font-bold text-ink uppercase tracking-wide sm:mr-1">
+                แบรนด์:
+              </span>
+              <div className="flex sm:contents items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 -mx-1 px-1 sm:mx-0 sm:px-0">
                 <button
-                  key={tier.id}
                   type="button"
                   onClick={() => {
-                    setSelectedBudget(tier.id);
+                    setSelectedBrandId('all');
                     setVisibleCount(INITIAL_VISIBLE);
                   }}
-                  className={`px-3 py-1.5 rounded text-sm font-semibold border transition-colors ${
-                    active
-                      ? 'bg-ink text-white border-ink'
+                  className={`shrink-0 px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold border transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                    selectedBrandId === 'all'
+                      ? 'bg-shopee text-white border-shopee'
                       : 'bg-white text-ink border-hairline hover:border-ink'
                   }`}
                 >
-                  {tier.label}
+                  <span>ทุกแบรนด์</span>
+                  <span
+                    className={`font-mono text-[11px] sm:text-xs ${
+                      selectedBrandId === 'all' ? 'text-white/90' : 'text-slate-muted'
+                    }`}
+                  >
+                    ({brandCounts.total})
+                  </span>
                 </button>
-              );
-            })}
-          </div>
 
-          {selectedCategory !== 'accessory' && (
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-bold text-ink uppercase tracking-wide mr-1">
-                ฟีเจอร์เด่น:
-              </span>
-              {[
-                {
-                  active: needFaceScan,
-                  toggle: () => {
-                    setNeedFaceScan((v) => !v);
-                    setVisibleCount(INITIAL_VISIBLE);
-                  },
-                  label: 'สแกนใบหน้า / ฝ่ามือ',
-                },
-                {
-                  active: needWaterproof,
-                  toggle: () => {
-                    setNeedWaterproof((v) => !v);
-                    setVisibleCount(INITIAL_VISIBLE);
-                  },
-                  label: 'กันน้ำ / ภายนอก',
-                },
-                {
-                  active: needAppControl,
-                  toggle: () => {
-                    setNeedAppControl((v) => !v);
-                    setVisibleCount(INITIAL_VISIBLE);
-                  },
-                  label: 'แอปมือถือ (Tuya/TTLock)',
-                },
-                {
-                  active: needShopeeInstall,
-                  toggle: () => {
-                    setNeedShopeeInstall((v) => !v);
-                    setVisibleCount(INITIAL_VISIBLE);
-                  },
-                  label: 'มีช่างติดตั้ง Shopee',
-                },
-              ].map((feat) => (
-                <button
-                  key={feat.label}
-                  type="button"
-                  onClick={feat.toggle}
-                  className={`px-3 py-1.5 rounded-full text-sm font-semibold border transition-colors flex items-center gap-1.5 ${
-                    feat.active
-                      ? 'bg-[#DCFCE7] border-[#16A34A] text-[#166534]'
-                      : 'bg-white border-hairline text-slate-muted hover:text-ink hover:border-ink'
-                  }`}
-                >
-                  <span>{feat.active ? '✓' : '+'}</span>
-                  <span>{feat.label}</span>
-                </button>
-              ))}
+                {availableBrands.map((brand) => {
+                  const count = brandCounts.counts.get(brand.id) || 0;
+                  const active = selectedBrandId === brand.id;
+                  return (
+                    <button
+                      key={brand.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedBrandId(brand.id);
+                        setVisibleCount(INITIAL_VISIBLE);
+                      }}
+                      className={`shrink-0 px-3 py-1.5 rounded-full text-xs sm:text-sm font-semibold border transition-colors flex items-center gap-1.5 whitespace-nowrap ${
+                        active
+                          ? 'bg-shopee text-white border-shopee'
+                          : 'bg-white text-ink border-hairline hover:border-ink'
+                      }`}
+                    >
+                      <span>{brand.name}</span>
+                      <span
+                        className={`font-mono text-[11px] sm:text-xs ${
+                          active ? 'text-white/90' : 'text-slate-muted'
+                        }`}
+                      >
+                        ({count})
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
+
+          {/* Budget: Clean 2-col uniform grid on mobile, inline wrap on sm+ */}
+          <div className="space-y-2 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-1.5 pt-3 border-t border-hairline">
+            <span className="block sm:inline text-xs sm:text-sm font-bold text-ink uppercase tracking-wide sm:mr-1">
+              งบประมาณ:
+            </span>
+            <div className="grid grid-cols-2 sm:contents gap-1.5">
+              {BUDGET_OPTIONS.map((tier, idx) => {
+                const active = selectedBudget === tier.id;
+                return (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedBudget(tier.id);
+                      setVisibleCount(INITIAL_VISIBLE);
+                    }}
+                    className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg sm:rounded text-xs sm:text-sm font-semibold border transition-colors text-center ${
+                      idx === 0 ? 'col-span-2 sm:col-span-1' : ''
+                    } ${
+                      active
+                        ? 'bg-ink text-white border-ink'
+                        : 'bg-white text-ink border-hairline hover:border-ink'
+                    }`}
+                  >
+                    {tier.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Quick Feature Toggles: Clean 2-col grid on mobile, inline pills on sm+ */}
+          {selectedCategory !== 'accessory' && (
+            <div className="space-y-2 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-2 pt-3 border-t border-hairline">
+              <span className="block sm:inline text-xs sm:text-sm font-bold text-ink uppercase tracking-wide sm:mr-1">
+                ฟีเจอร์เด่น:
+              </span>
+              <div className="grid grid-cols-2 sm:contents gap-1.5">
+                {[
+                  {
+                    active: needFaceScan,
+                    toggle: () => {
+                      setNeedFaceScan((v) => !v);
+                      setVisibleCount(INITIAL_VISIBLE);
+                    },
+                    label: 'สแกนใบหน้า / ฝ่ามือ',
+                  },
+                  {
+                    active: needWaterproof,
+                    toggle: () => {
+                      setNeedWaterproof((v) => !v);
+                      setVisibleCount(INITIAL_VISIBLE);
+                    },
+                    label: 'กันน้ำ / ภายนอก',
+                  },
+                  {
+                    active: needAppControl,
+                    toggle: () => {
+                      setNeedAppControl((v) => !v);
+                      setVisibleCount(INITIAL_VISIBLE);
+                    },
+                    label: 'แอปมือถือ (Tuya/TTLock)',
+                  },
+                  {
+                    active: needShopeeInstall,
+                    toggle: () => {
+                      setNeedShopeeInstall((v) => !v);
+                      setVisibleCount(INITIAL_VISIBLE);
+                    },
+                    label: 'มีช่างติดตั้ง Shopee',
+                  },
+                ].map((feat) => (
+                  <button
+                    key={feat.label}
+                    type="button"
+                    onClick={feat.toggle}
+                    className={`px-2.5 sm:px-3 py-2 sm:py-1.5 rounded-lg sm:rounded-full text-xs sm:text-sm font-semibold border transition-colors flex items-center justify-center gap-1 ${
+                      feat.active
+                        ? 'bg-[#DCFCE7] border-[#16A34A] text-[#166534]'
+                        : 'bg-white border-hairline text-slate-muted hover:text-ink hover:border-ink'
+                    }`}
+                  >
+                    <span>{feat.active ? '✓' : '+'}</span>
+                    <span className="truncate">{feat.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Mobile Apply / Close Drawer Button */}
+          <div className="sm:hidden pt-2.5 flex items-center justify-between gap-2 border-t border-hairline">
+            {hasActiveFilters ? (
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="px-3 py-2 rounded-lg border border-hairline bg-white text-xs font-semibold text-slate-muted"
+              >
+                ล้างตัวกรอง
+              </button>
+            ) : (
+              <span className="text-xs text-slate-muted">
+                พบ {filteredProducts.length} รายการ
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(false)}
+              className="flex-1 py-2 px-4 rounded-lg bg-ink text-white text-xs font-bold text-center"
+            >
+              ดูผลลัพธ์ ({filteredProducts.length} รุ่น)
+            </button>
+          </div>
         </div>
       </div>
 
