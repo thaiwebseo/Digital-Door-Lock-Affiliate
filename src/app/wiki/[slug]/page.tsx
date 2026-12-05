@@ -21,6 +21,7 @@ import {
 } from '@/components/seo/JsonLd';
 import { Accordion } from '@/components/ui/Accordion';
 import { Badge } from '@/components/ui/Badge';
+import { ShareButtons } from '@/components/ui/ShareButtons';
 import { DoorBlueprintDiagram } from '@/components/door-lock/DoorBlueprintDiagram';
 import { RankedProductCard } from '@/components/door-lock/RankedProductCard';
 import { AdBannerGrid, AdSlot } from '@/components/ads/AdSlot';
@@ -367,6 +368,13 @@ export default async function WikiPage({ params }: PageProps) {
             {article.excerpt && (
               <p className="mt-3 text-base text-slate-muted leading-relaxed">{article.excerpt}</p>
             )}
+            <ShareButtons
+              url={buildSiteUrl(`/wiki/${slug}`)}
+              title={`${article.title} | DoorLockSpec`}
+              label="แชร์บทความ:"
+              compact
+              className="mt-4"
+            />
             {coverImageUrl && (
               <figure className="mt-6 overflow-hidden rounded-lg border border-hairline bg-alabaster">
                 <img

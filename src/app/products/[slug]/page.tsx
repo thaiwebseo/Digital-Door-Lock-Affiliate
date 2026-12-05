@@ -16,6 +16,7 @@ import { Breadcrumbs } from '@/components/seo/Breadcrumbs';
 import { JsonLd, buildFaqSchema, buildProductSchema } from '@/components/seo/JsonLd';
 import { Accordion } from '@/components/ui/Accordion';
 import { Badge } from '@/components/ui/Badge';
+import { ShareButtons } from '@/components/ui/ShareButtons';
 import { DoorBlueprintDiagram } from '@/components/door-lock/DoorBlueprintDiagram';
 import { DOOR_TYPE_LABELS, getInstallSurcharge, getLabScore } from '@/lib/doorLockLabels';
 import { UnlockMethodOption } from '@/types/database';
@@ -417,6 +418,12 @@ export default async function ProductDetailPage({ params }: PageProps) {
                 <span>{isAccessory ? '✓ ของแท้ 100%' : '✓ มีไฟสำรองฉุกเฉิน'}</span>
               </div>
             </div>
+
+            <ShareButtons
+              url={buildSiteUrl(`/products/${product.slug}`)}
+              title={`รีวิว ${product.model_name} | DoorLockSpec`}
+              label="แชร์รุ่นนี้:"
+            />
           </div>
         </section>
 

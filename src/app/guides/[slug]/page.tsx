@@ -21,6 +21,7 @@ import { ArticleHeader } from '@/components/guides/ArticleHeader';
 import { QuickTopPicks } from '@/components/guides/QuickTopPicks';
 import { DoorCompatibilitySection } from '@/components/door-lock/DoorCompatibilitySection';
 import { Accordion } from '@/components/ui/Accordion';
+import { ShareButtons } from '@/components/ui/ShareButtons';
 import { AdSlot } from '@/components/ads/AdSlot';
 import { GoogleFollowSlot } from '@/components/ads/GoogleFollowSlot';
 import { ProductWithBrand } from '@/types/database';
@@ -135,6 +136,13 @@ export default async function GuidePage({ params }: PageProps) {
         subtitle={guide.subtitle}
         slug={slug}
         updatedAt={updatedLabel}
+      />
+
+      <ShareButtons
+        url={buildSiteUrl(`/guides/${slug}`)}
+        title={`${guide.title} | DoorLockSpec`}
+        label="แชร์คู่มือนี้:"
+        className="mt-5"
       />
 
       {/* Optional Custom Cover Image */}

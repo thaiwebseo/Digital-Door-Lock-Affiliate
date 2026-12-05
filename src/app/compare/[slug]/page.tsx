@@ -19,6 +19,7 @@ import { SpecTable } from '@/components/door-lock/SpecTable';
 import { AffiliateButton } from '@/components/ui/AffiliateButton';
 import { Accordion } from '@/components/ui/Accordion';
 import { Badge } from '@/components/ui/Badge';
+import { ShareButtons } from '@/components/ui/ShareButtons';
 import { AdSlot } from '@/components/ads/AdSlot';
 import { GoogleFollowSlot } from '@/components/ads/GoogleFollowSlot';
 
@@ -118,6 +119,13 @@ export default async function ComparePage({ params }: PageProps) {
             <span>&rarr;</span>
           </Link>
         </div>
+        <ShareButtons
+          url={buildSiteUrl(`/compare/${slug}`)}
+          title={`${comparison.title} | DoorLockSpec`}
+          label="แชร์คู่เทียบนี้:"
+          compact
+          className="mt-4"
+        />
       </header>
 
       <GoogleFollowSlot
